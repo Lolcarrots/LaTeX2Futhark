@@ -7,31 +7,13 @@ from ast_builder import (
     parse_latex_ast,
     ASTNode,
     ProgramNode,
-    NumberNode,
     SymbolNode,
-    BinOpNode,
-    FunctionCallNode,
-    MatrixNode,
     DerivativeNode,
-    FractionNode,
     SumNode,
     ProductNode,
     MultiIntegralNode,
     IntegralNode,
-    AbsNode,
-    SqrtNode,
-    NormNode,
-    InfinityNode,
     SubscriptNode,
-    SetNode,
-    RelOpNode,
-    GradientNode,
-    LaplacianNode,
-    InnerProductNode,
-    PiecewiseNode,
-    AccentNode,
-    ModNode,
-    ArgExtremumNode,
     print_ast
 )
 
@@ -53,7 +35,6 @@ class ASTToFutharkTranspiler:
         self.diff_h = 1e-6
         self.integ_steps_1d = 100000
         self.integ_steps_nd = 300
-        self.derivative_vars = set()
         self.expr_types = {}
 
 
@@ -717,47 +698,26 @@ def generate_futhark_program(ast_node, function_name='compute'):
     det_code = ""
     if re.search(r"\bdet\b", futhark_expr):
         det_code = r"""
--- Determinant using Gaussian elimination
-let det [n__] (a_in: [n__][n__]f64): f64 =
-  let a0 = copy a_in
-  let (a__, sgn) =
-    loop (a__, sgn) = (a0, 1.0) for ii < n__ do
-      -- pick pivot in column ii from rows ii..n-1
-      let rest =
-        map (\off ->
-               let jj = ii + 1 + off
-               in (jj, a__[jj, ii]))
-            (iota (n__ - ii - 1))
-      let choose =
-        \(best_idx, best_val) (cand_idx, cand_val) ->
-          if f64.abs cand_val > f64.abs best_val
-          then (cand_idx, cand_val) else (best_idx, best_val)
-      let (piv_idx, piv_val) = reduce choose (ii, a__[ii, ii]) rest
-      in if f64.abs piv_val < 1e-10 then
-           -- singular matrix
-           (a__, 0.0)
-         else
-           -- swap rows if needed
-           let (a__, sgn) =
-             if piv_idx != ii then
-               let row_ii = copy a__[ii]
-               let row_p  = copy a__[piv_idx]
-               let a__ = a__ with [ii]      = row_p
-               let a__ = a__ with [piv_idx] = row_ii
-               in (a__, -sgn)
-             else (a__, sgn)
-           -- eliminate below pivot using a copied pivot row
-           let piv_row = copy a__[ii]
-           let piv     = piv_row[ii]
-           let a__ =
-             loop a__ = a__ for off < n__ - ii - 1 do
-               let rr    = ii + 1 + off
-               let fac   = a__[rr, ii] / piv
-               let new_r = map2 (\x__ pv -> x__ - fac * pv) a__[rr] piv_row
-               let a__     = a__ with [rr] = new_r
-               in a__
-           in (a__, sgn)
-  in sgn * reduce (*) 1.0 (map (\kk -> a__[kk, kk]) (iota n__))
+-- Determinant: product of pivots from row reduction (partial pivoting)
+let det [n] (m: [n][n]f64): f64 =
+  let (_, d) =
+    loop (a, d) = (m, 1.0) for k < n do
+      -- row with the largest |a[i,k]| for i >= k (ties go to the lower index)
+      let best = \(v1, i1) (v2, i2) ->
+                   if v2 > v1 || (v2 == v1 && i2 < i1) then (v2, i2) else (v1, i1)
+      let (_, p) = reduce best (-1.0, -1)
+                          (map (\i -> (f64.abs a[i, k], i)) (map (+ k) (iota (n - k))))
+      let a = if p == k then a
+              else map (\i -> if i == k then a[p] else if i == p then a[k] else a[i]) (iota n)
+      let d = if p == k then d else -d
+      let piv = a[k, k]
+      let a = if piv == 0.0 then a
+              else map (\i -> if i <= k then a[i]
+                               else let f = a[i, k] / piv
+                                    in map2 (\x y -> x - f * y) a[i] a[k])
+                       (iota n)
+      in (a, d * piv)
+  in d
 """
 
     if param_names:
@@ -799,11 +759,6 @@ Examples:
     )
 
 
-    input_group = parser.add_mutually_exclusive_group(required=False)
-    input_group.add_argument("--pre", type=str,
-                            help="(placeholder/deprecated?)")
-    input_group.add_argument("--raw", type=str,
-                            help="(placeholder/deprecated?)")
     parser.add_argument("latex", nargs="?", help="LaTeX string (will be preprocessed)")
 
 
@@ -818,11 +773,7 @@ Examples:
 
     try:
 
-        if args.pre is not None:
-            raw_input = args.pre
-        elif args.raw is not None:
-            raw_input = args.raw
-        elif args.latex is not None:
+        if args.latex is not None:
             raw_input = args.latex
         else:
             raw_input = sys.stdin.read().strip()
