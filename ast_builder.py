@@ -1,6 +1,5 @@
 import sys
 import argparse
-import re
 from lark import Lark, Transformer, v_args, Tree, Token
 
 
@@ -975,7 +974,7 @@ class ASTTransformer(Transformer):
     def den_item_pow_num(self, _p, s, _c, n): return (SymbolNode(s.value), self.ensure_node(n))
     def den_item_pow_expr(self, _p, s, _c, _lb, e, _rb): return (SymbolNode(s.value), self.ensure_node(e))
 
-    def tderivative_rule(self, frac_tok, lbrace1, num_power, rbrace1, lbrace2, den_list, rbrace2, factor_node):
+    def tderivative_rule(self, _frac, _lb1, _num_power, _rb1, _lb2, den_list, _rb2, factor_node):
         expr_node = self.ensure_node(factor_node)
         var_orders = []
         for item in (den_list if isinstance(den_list, list) else [den_list]):
@@ -986,7 +985,7 @@ class ASTTransformer(Transformer):
                 var_orders.append((self.ensure_node(item), NumberNode(1)))
         return DerivativeNode(expr_node, var_orders, kind="total")
 
-    def tderivative_inline_rule(self, frac_tok, lbrace1, num_power, factor_node, rbrace1, lbrace2, den_list, rbrace2):
+    def tderivative_inline_rule(self, _frac, _lb1, _num_power, factor_node, _rb1, _lb2, den_list, _rb2):
         expr_node = self.ensure_node(factor_node)
         var_orders = []
         for item in (den_list if isinstance(den_list, list) else [den_list]):
@@ -1002,7 +1001,7 @@ class ASTTransformer(Transformer):
         var_name = diff_tok.value[1:]
         return (SymbolNode(var_name), NumberNode(1))
 
-    def tderivative_inline_df_rule(self, frac_tok, _lb1, diff_tok, _rb1, _lb2, den_list, _rb2):
+    def tderivative_inline_df_rule(self, _frac, _lb1, diff_tok, _rb1, _lb2, den_list, _rb2):
 
         expr_node = SymbolNode(diff_tok.value[1:])
         var_orders = []
