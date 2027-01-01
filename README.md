@@ -1,9 +1,9 @@
 # LaTeX2Futhark
-This is a transpiler for generating Futhark code based on LaTeX math inputs. There are currently some important limitations in the existing implementation (missing operators like argmin, argmax and others), and the implicit multiplication parsing (while often good) is imperfect (using \cdot gets around this). The generated code often has suboptimal performance (no transformations). Both integrals and multi-dimensionsal integrals use Simpson's rule, so there might be some tiny discrepancies between the current version of the transpiler and other tools/calculators when integrals are involved. Sums and products greedily absorb following terms when they are not enclosed in parentheses.
+This is a transpiler for generating Futhark code based on LaTeX math inputs. There are currently some important limitations in the existing implementation (missing operators like argmin, argmax and others), and the implicit multiplication parsing is imperfect (using \cdot gets around this). The powers of numerators in derivatives are incorrectly ignored, and the generated code often has suboptimal performance (no transformations). Both integrals and multi-dimensional integrals use Simpson's rule, so there might be some tiny discrepancies between the current version of the transpiler and other tools/calculators when integrals are involved. Sums and products greedily absorb following terms when they are not enclosed in parentheses. This is an older project and [RQSL Programming Language](https://github.com/Lolcarrots/RQSL) is a newer, much more in-depth, and feature-rich programming language with a similar design concept of somewhat LaTeX-like syntax. Worth checking out!
 
-Lark is now the only dependency!
+Lark is the only actual dependency (outside of Python and Futhark).
 
-The previous version had trouble with complex/nested expressions-- the parser is now *much* better!
+Outside of the issues mentioned above, the parser is somewhat able to handle complex/nested expressions.
 
 ```text
 \Bigg ( \det{\begin{pmatrix} \frac{\partial^{2}}{\partial j^{2}} e^{j u} & \frac{\partial^{2}}{\partial j \partial u} e^{j q} \\ \frac{\partial^{2}}{\partial u \partial j} e^{u j} & \frac{\partial^{2}}{\partial u^{2}} e^{u q} \end{pmatrix}} \Bigg ) \cdot \Bigg ( \frac{|b|^{\sum_{m=1}^{M} \bigg (\frac{\bigg (\prod_{r=1}^{x^{2}} \sum_{i=1}^{x^3} ( i + r ) \Bigg) \cdot t}{\bigg (\sum_{i=1}^{|k|} (y^{5})\bigg)^{\frac{\pi}{\ln(k)}} \cdot (3q)} \bigg)} \cdot \bigg ( \iiint_{\epsilon}^{L} \ln(x \cdot y \cdot z) \ln(1+(x \cdot y)) \, dx \, dy \, dz \bigg)}{\pi \cdot z \cdot \bigg (\prod_{r=1}^{p} \frac{1+\cos(r x)}{1+r} \bigg)^{\frac{d^{2}}{d x^{2}} \sum_{m=1}^{M}(\arcsin(\frac{x}{q}))}} \Bigg) \cdot \Bigg (\nabla_{q,y} \sin(q y) \Bigg) \cdot \| \begin{pmatrix} x & q \\ 3 & y^{2} \end{pmatrix} \| \cdot |\min \Bigg( \| \begin{bmatrix} \max \bigg( \| \begin{bmatrix} x & q \\ u^2 & y^{2} \\ y & x \end{bmatrix} \|, \| \begin{bmatrix} x & q \\ 3 & y^{2} \\ y & |x^u| \end{bmatrix} \|, \| \begin{bmatrix} u & 4 \\ 3 & y^{2} \\ |y| & |x| \end{bmatrix} \| \bigg) & q \\ \max \bigg( \| \begin{bmatrix} x & q \\ 3 & y^{2} \\ y & x \end{bmatrix} \|, \| \begin{bmatrix} x & q \\ 3 & y^{2} \\ y & |q^{q}| \end{bmatrix} \|, \| \begin{bmatrix} x & q \\ 4 & y^{2} \\ y & |x^{y}| \end{bmatrix} \| \bigg) & y^{2} \end{bmatrix} \|, \| \begin{bmatrix} x & q & \bigg( \sum_{i=1}^{|k|} ( 22^{x} - \sqrt{|b|} ) \bigg) \\ 3 & y^{2} & \bigg( \sum_{i=1}^{|k|} ( 22^{x} - b ) \bigg) \end{bmatrix} \|\Bigg)|
@@ -29,7 +29,9 @@ print(result_array)
 
 
 # Dependencies
-lark
+- Lark
+- Python 3
+- [Futhark](https://futhark-lang.org/)
 
 # Dependency Installation (Ubuntu/Debian)
 ```bash
