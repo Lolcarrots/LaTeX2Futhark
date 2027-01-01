@@ -256,7 +256,7 @@ def _normalize_dots_to_derivatives(text: str, default_var: str = "t") -> str:
         else:
             out.append(cmd)
             continue
-        order = {"\dot": 1, "\ddot": 2, "\dddot": 3, "\ddddot": 4}[cmd]
+        order = {r"\dot": 1, r"\ddot": 2, r"\dddot": 3, r"\ddddot": 4}[cmd]
         if order == 1:
             rep = r"\frac{d}{d " + default_var + r"} (" + arg + r")"
         else:
